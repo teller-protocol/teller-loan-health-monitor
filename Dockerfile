@@ -35,6 +35,20 @@ COPY --from=builder /app/src/endpoints.ron /app/src/endpoints.ron
 #run the app
 ENTRYPOINT ["/app/health_bot"]
 
+
+
+
+#set up the tibbir maxppc tracker runtime image
+#  docker build -t tibbir-maxppc-bot --target tibbir_maxppc_runtime .
+FROM debian:bullseye-slim AS tibbir_maxppc_runtime
+WORKDIR /app
+RUN apt update && apt install -y ca-certificates
+COPY --from=builder /app/target/release/tibbir_maxppc_bot /app/tibbir_maxppc_bot
+#COPY .env /app/.env
+
+#run the app
+ENTRYPOINT ["/app/tibbir_maxppc_bot"]
+
  
 
   

@@ -22,3 +22,7 @@ ethers = { version = "2.0", features = ["rustls"], default-features = false }
 name = "health_bot"
 path = "src/health_bot.rs"
 
+[[bin]]
+name = "tibbir_maxppc_bot"
+path = "src/tibbir_maxppc_bot.rs"
+

@@ -82,6 +82,65 @@ Endpoint: TheGraph TellerV2 Mainnet https://...
 Error: ...
 ```
 
+## TIBBIR maxPPC Tracker
+
+A second binary, `tibbir_maxppc_bot`, tracks the price of TIBBIR on Base and checks the
+`maxPrincipalPerCollateralAmount` (maxPPC) configured on the TIBBIR LenderCommitmentGroup
+pool contract ([`0x13cd7cf42ccbaca8cd97e7f09572b6ea0de1097b`](https://basescan.org/address/0x13cd7cf42ccbaca8cd97e7f09572b6ea0de1097b)).
+
+The pool caps its lending price ratio at `min(uniswap TWAP oracle price, maxPPC)`, so
+maxPPC should sit at a target multiple (1.5x) of the live market price to act as an
+oracle circuit breaker. Once a day the bot:
+
+1. Reads `maxPrincipalPerCollateralAmount`, the principal/collateral token config, and
+   the `poolOracleRoutes` from the pool contract
+2. Asks the pool contract for its live Uniswap TWAP price ratio — this is in exactly the
+   same expanded units as maxPPC, so no decimal conversion is needed for the comparison
+3. Fetches an informational TIBBIR USD price from DexScreener
+4. Posts a status report to Slack: ✅ when maxPPC is within the tolerance band around
+   1.5x the oracle price, 🚨 when it has drifted out of band (including the suggested new
+   raw value to pass to `setMaxPrincipalPerCollateralAmount`)
+
+### Environment Variables
+
+```bash
+SLACK_OAUTH_TOKEN=       # required, Slack bot token used to post messages
+SLACK_CHANNEL=           # optional, defaults to #webserver-alerts
+BASE_RPC_URL=            # optional, defaults to https://mainnet.base.org
+POOL_ADDRESS=            # optional, defaults to the TIBBIR pool above
+TIBBIR_TOKEN_ADDRESS=    # optional, used for the DexScreener USD quote
+TARGET_MULTIPLE=         # optional, defaults to 1.5
+TOLERANCE_PCT=           # optional, defaults to 10 (percent, each side)
+CHECK_INTERVAL_SECS=     # optional, defaults to 86400 (daily)
+```
+
+### Running
+
+```bash
+# locally
+cargo run --release --bin tibbir_maxppc_bot
+
+# docker
+docker build -t tibbir-maxppc-bot --target tibbir_maxppc_runtime .
+docker run --env-file .env tibbir-maxppc-bot
+```
+
+### Status Report Format
+
+```
+🐸 TIBBIR maxPPC Daily Status
+Timestamp: 2026-07-12 09:00:00 EDT
+Pool: 0x13cd7cf42ccbaca8cd97e7f09572b6ea0de1097b (Base)
+Pair: USDC (principal) / TIBBIR (collateral)
+TIBBIR Oracle Price (pool TWAP): 0.14000000 USDC per TIBBIR
+TIBBIR USD Price: $0.141200 (DexScreener)
+maxPrincipalPerCollateralAmount (raw): 210000
+maxPPC (human): 0.21000000 USDC per TIBBIR
+Current Multiple: 1.500x of oracle price
+Target Multiple: 1.50x (tolerance ±10%)
+Status: ✅ maxPPC is within the target band
+```
+
 ## Building & Running
 
 ### Local Development
